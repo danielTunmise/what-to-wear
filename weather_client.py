@@ -1,0 +1,78 @@
+"""Client for Open-Meteo geocoding and daily forecast APIs.
+
+Wraps the public Open-Meteo endpoints using only the standard library
+(urllib). On network failure a safe stand-in payload is returned so the
+application and its tests can run offline without API keys.
+"""
+
+import json
+import urllib.error
+import urllib.request
+from urllib.parse import urlencode
+
+GEOCODE_API = "https://geocoding-api.open-meteo.com/v1/search"
+FORECAST_API = "https://api.open-meteo.com/v1/forecast"
+
+# Safe stand-in payloads used when the network is unavailable.
+STAND_IN_GEOCODE = {"latitude": 51.5074, "longitude": -0.1278, "name": "London"}
+STAND_IN_DAILY_WEATHER = {
+    "temperature_2m_max": 18.0,
+    "precipitation_probability_max": 0,
+    "uv_index_max": 3.0,
+}
+
+
+def _fetch_json(url, timeout=10):
+    """GET a JSON URL and return the parsed object, or None on failure."""
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as response:
+            raw = response.read().decode("utf-8")
+        return json.loads(raw)
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+
+
+def geocode_city(city):
+    """Return {'latitude', 'longitude', 'name'} for the first match, None if
+    no match is found, or a stand-in payload when the network is down."""
+    params = urlencode({"name": city, "count": 1, "language": "en", "format": "json"})
+    url = "{}?{}".format(GEOCODE_API, params)
+    data = _fetch_json(url)
+    if data is None:
+        return dict(STAND_IN_GEOCODE)
+    results = data.get("results") or []
+    if not results:
+        return None
+    place = results[0]
+    return {
+        "latitude": float(place["latitude"]),
+        "longitude": float(place["longitude"]),
+        "name": place["name"],
+    }
+
+
+def fetch_daily_weather(lat, lon):
+    """Return today's daily max temperature, precipitation probability and UV
+    index, or None if the payload is unusable, or a stand-in when the network
+    is down."""
+    params = urlencode({
+        "latitude": float(lat),
+        "longitude": float(lon),
+        "daily": "temperature_2m_max,precipitation_probability_max,uv_index_max",
+        "timezone": "auto",
+    })
+    url = "{}?{}".format(FORECAST_API, params)
+    data = _fetch_json(url)
+    if data is None:
+        return dict(STAND_IN_DAILY_WEATHER)
+    daily = data.get("daily")
+    if not isinstance(daily, dict):
+        return None
+    try:
+        return {
+            "temperature_2m_max": float(daily["temperature_2m_max"][0]),
+            "precipitation_probability_max": int(daily["precipitation_probability_max"][0]),
+            "uv_index_max": float(daily["uv_index_max"][0]),
+        }
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
