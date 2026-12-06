@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather Outfit Suggestion</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 16px; background: #f3f4f6; color: #111827; }
+  h1 { font-size: 1.5rem; margin: 0 0 16px; text-align: center; }
+  .card { max-width: 440px; margin: 0 auto; background: #ffffff; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .input-group { display: flex; gap: 8px; margin-bottom: 16px; }
+  input[type=text] { flex: 1; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; }
+  button { padding: 10px 16px; border: none; background: #2563eb; color: #fff; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  #result { margin-top: 16px; display: none; }
+  #error { margin-top: 16px; color: #dc2626; display: none; font-size: 0.95rem; }
+  .icon { width: 48px; height: 48px; display: inline-block; vertical-align: middle; }
+  .temp { font-size: 1.75rem; font-weight: 700; }
+  ul.suggestions { margin: 12px 0 0; padding-left: 20px; }
+  ul.suggestions li { margin: 4px 0; }
+  @media (max-width: 480px) { body { padding: 12px; } .card { padding: 16px; } }
+</style>
+</head>
+<body>
+<h1>What should I wear?</h1>
+<div class="card">
+  <div class="input-group">
+    <input type="text" id="city" placeholder="Enter city" autocomplete="off">
+    <button id="getWeather">Get weather</button>
+  </div>
+  <div id="error"></div>
+  <div id="result">
+    <div><span id="icon" class="icon"></span> <span id="temp" class="temp"></span></div>
+    <ul id="suggestions" class="suggestions"></ul>
+  </div>
+</div>
+<script>
+  const SUN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>';
+  const RAIN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19.36 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04M5 19h14M7 13v8M13 13v8M17 13v8M3 13v8"/></svg>';
+
+  const cityInput = document.getElementById('city');
+  const button = document.getElementById('getWeather');
+  const errorEl = document.getElementById('error');
+  const resultEl = document.getElementById('result');
+  const iconEl = document.getElementById('icon');
+  const tempEl = document.getElementById('temp');
+  const suggestionsEl = document.getElementById('suggestions');
+
+  function showError(message) {
+    errorEl.textContent = message;
+    errorEl.style.display = 'block';
+    resultEl.style.display = 'none';
+  }
+
+  function clearError() {
+    errorEl.textContent = '';
+    errorEl.style.display = 'none';
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  async function handleSubmit() {
+    const city = cityInput.value.trim();
+    if (!city) return;
+    clearError();
+    resultEl.style.display = 'none';
+    button.disabled = true;
+    button.textContent = 'Loading...';
+    try {
+      const geoResp = await fetch('/api/geocode?city=' + encodeURIComponent(city));
+      if (geoResp.status === 404) {
+        showError('City not found');
+        return;
+      }
+      if (!geoResp.ok) {
+        showError('Geocoding service unavailable');
+        return;
+      }
+      const geo = await geoResp.json();
+
+      const weatherResp = await fetch('/api/weather?lat=' + encodeURIComponent(geo.latitude) + '&lon=' + encodeURIComponent(geo.longitude));
+      if (weatherResp.status === 400) {
+        showError('Invalid coordinates');
+        return;
+      }
+      if (!weatherResp.ok) {
+        showError('Weather service unavailable');
+        return;
+      }
+      const weather = await weatherResp.json();
+
+      iconEl.innerHTML = weather.icon === 'rain' ? RAIN_SVG : SUN_SVG;
+      tempEl.textContent = weather.temperature_c + '\u00B0C';
+      suggestionsEl.innerHTML = weather.suggestions.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('');
+      resultEl.style.display = 'block';
+    } catch (err) {
+      showError('Request failed');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Get weather';
+    }
+  }
+
+  button.addEventListener('click', handleSubmit);
+  cityInput.addEventListener('keypress', function (e) {
+    if (e.key === 'Enter') handleSubmit();
+  });
+</script>
+</body>
+</html>
