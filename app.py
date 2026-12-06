@@ -51,9 +51,12 @@ def weather_endpoint():
     if weather_data is None:
         return jsonify({"error": "Weather service unavailable"}), 500
 
-    temp_max = weather_data["temperature_2m_max"]
-    precip_prob_max = weather_data["precipitation_probability_max"]
-    uv_max = weather_data["uv_index_max"]
+    try:
+        temp_max = weather_data["temperature_2m_max"]
+        precip_prob_max = weather_data["precipitation_probability_max"]
+        uv_max = weather_data["uv_index_max"]
+    except (KeyError, TypeError):
+        return jsonify({"error": "Weather service unavailable"}), 500
 
     icon, suggestions = suggestion_engine.build_suggestions(temp_max, precip_prob_max, uv_max)
 
