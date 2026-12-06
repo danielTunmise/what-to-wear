@@ -26,6 +26,9 @@ def geocode_endpoint():
     if result is None:
         return jsonify({"error": "City not found"}), 404
 
+    if result == weather_client.STAND_IN_GEOCODE:
+        return jsonify({"error": "Geocoding service unavailable"}), 500
+
     return jsonify(result), 200
 
 
