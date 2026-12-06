@@ -44,10 +44,15 @@ def geocode_city(city):
     if not results:
         return None
     place = results[0]
+    latitude = place.get("latitude")
+    longitude = place.get("longitude")
+    name = place.get("name")
+    if latitude is None or longitude is None or name is None:
+        return None
     return {
-        "latitude": float(place["latitude"]),
-        "longitude": float(place["longitude"]),
-        "name": place["name"],
+        "latitude": float(latitude),
+        "longitude": float(longitude),
+        "name": name,
     }
 
 
