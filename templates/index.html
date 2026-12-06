@@ -17,8 +17,11 @@
   #error { margin-top: 16px; color: #dc2626; display: none; font-size: 0.95rem; }
   .icon { width: 48px; height: 48px; display: inline-block; vertical-align: middle; }
   .temp { font-size: 1.75rem; font-weight: 700; }
+  .feels-like { font-size: 1rem; font-weight: 500; color: #6b7280; margin-left: 8px; }
   ul.suggestions { margin: 12px 0 0; padding-left: 20px; }
   ul.suggestions li { margin: 4px 0; }
+  ul.day-part-suggestions { margin-top: 8px; padding-left: 20px; }
+  ul.day-part-suggestions li { margin: 4px 0; color: #374151; }
   @media (max-width: 480px) { body { padding: 12px; } .card { padding: 16px; } }
 </style>
 </head>
@@ -31,8 +34,9 @@
   </div>
   <div id="error"></div>
   <div id="result">
-    <div><span id="icon" class="icon"></span> <span id="temp" class="temp"></span></div>
+    <div><span id="icon" class="icon"></span> <span id="temp" class="temp"></span><span id="feels-like" class="feels-like"></span></div>
     <ul id="suggestions" class="suggestions"></ul>
+    <ul id="day-part-suggestions" class="day-part-suggestions"></ul>
   </div>
 </div>
 <script>
@@ -45,7 +49,9 @@
   const resultEl = document.getElementById('result');
   const iconEl = document.getElementById('icon');
   const tempEl = document.getElementById('temp');
+  const feelsLikeEl = document.getElementById('feels-like');
   const suggestionsEl = document.getElementById('suggestions');
+  const dayPartSuggestionsEl = document.getElementById('day-part-suggestions');
 
   function showError(message) {
     errorEl.textContent = message;
@@ -96,7 +102,12 @@
 
       iconEl.innerHTML = weather.icon === 'rain' ? RAIN_SVG : SUN_SVG;
       tempEl.textContent = weather.temperature_c + '\u00B0C';
+      feelsLikeEl.textContent = 'feels like ' + weather.feels_like_c + '\u00B0C';
       suggestionsEl.innerHTML = weather.suggestions.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('');
+      dayPartSuggestionsEl.innerHTML = weather.day_part_suggestions && weather.day_part_suggestions.length > 0
+        ? weather.day_part_suggestions.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('')
+        : '';
+      dayPartSuggestionsEl.style.display = weather.day_part_suggestions && weather.day_part_suggestions.length > 0 ? 'block' : 'none';
       resultEl.style.display = 'block';
     } catch (err) {
       showError('Request failed');

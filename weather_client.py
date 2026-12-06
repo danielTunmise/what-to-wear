@@ -17,8 +17,11 @@ FORECAST_API = "https://api.open-meteo.com/v1/forecast"
 STAND_IN_GEOCODE = {"latitude": 51.5074, "longitude": -0.1278, "name": "London"}
 STAND_IN_DAILY_WEATHER = {
     "temperature_2m_max": 18.0,
+    "apparent_temperature_max": 18.0,
     "precipitation_probability_max": 0,
     "uv_index_max": 3.0,
+    "hourly_temperature_2m": [],
+    "hourly_time": [],
 }
 
 
@@ -57,13 +60,15 @@ def geocode_city(city):
 
 
 def fetch_daily_weather(lat, lon):
-    """Return today's daily max temperature, precipitation probability and UV
-    index, or None if the payload is unusable, or a stand-in when the network
-    is down."""
+    """Return today's daily max temperature, apparent max temperature,
+    precipitation probability, UV index, and hourly temperatures with
+    timestamps, or None if the payload is unusable, or a stand-in when the
+    network is down."""
     params = urlencode({
         "latitude": float(lat),
         "longitude": float(lon),
-        "daily": "temperature_2m_max,precipitation_probability_max,uv_index_max",
+        "daily": "temperature_2m_max,apparent_temperature_max,precipitation_probability_max,uv_index_max",
+        "hourly": "temperature_2m",
         "timezone": "auto",
     })
     url = "{}?{}".format(FORECAST_API, params)
@@ -71,13 +76,17 @@ def fetch_daily_weather(lat, lon):
     if data is None:
         return dict(STAND_IN_DAILY_WEATHER)
     daily = data.get("daily")
-    if not isinstance(daily, dict):
+    hourly = data.get("hourly")
+    if not isinstance(daily, dict) or not isinstance(hourly, dict):
         return None
     try:
         return {
             "temperature_2m_max": float(daily["temperature_2m_max"][0]),
+            "apparent_temperature_max": float(daily["apparent_temperature_max"][0]),
             "precipitation_probability_max": int(daily["precipitation_probability_max"][0]),
             "uv_index_max": float(daily["uv_index_max"][0]),
+            "hourly_temperature_2m": [float(v) for v in hourly["temperature_2m"]],
+            "hourly_time": [str(t) for t in hourly["time"]],
         }
     except (KeyError, IndexError, TypeError, ValueError):
         return None

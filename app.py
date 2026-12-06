@@ -56,17 +56,25 @@ def weather_endpoint():
 
     try:
         temp_max = weather_data["temperature_2m_max"]
+        apparent_temp_max = weather_data["apparent_temperature_max"]
         precip_prob_max = weather_data["precipitation_probability_max"]
         uv_max = weather_data["uv_index_max"]
+        hourly_temperatures = weather_data["hourly_temperature_2m"]
+        hourly_times = weather_data["hourly_time"]
     except (KeyError, TypeError):
         return jsonify({"error": "Weather service unavailable"}), 500
 
     icon, suggestions = suggestion_engine.build_suggestions(temp_max, precip_prob_max, uv_max)
+    day_part_suggestions = suggestion_engine.build_layered_suggestions(
+        temp_max, apparent_temp_max, hourly_temperatures, hourly_times
+    )
 
     return jsonify({
         "temperature_c": temp_max,
+        "feels_like_c": apparent_temp_max,
         "icon": icon,
-        "suggestions": suggestions
+        "suggestions": suggestions,
+        "day_part_suggestions": day_part_suggestions,
     }), 200
 
 
