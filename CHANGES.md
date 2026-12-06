@@ -1,6 +1,4 @@
 # Changes
 
-- T1 Extend weather_client.py to fetch apparent temperature and hourly data (weather_client.py)
-- T2 Add build_layered_suggestions to suggestion_engine.py (suggestion_engine.py)
-- T3 Update /api/weather endpoint to return feels_like_c and day_part_suggestions (app.py)
-- T4 Update index.html to display both temperatures and layered suggestions (templates/index.html)
+- T1 Update test_weather_endpoint_returns_all_fields in tests/test_app.py (tests/test_app.py)
+- T2 Update test_fetch_daily_weather_returns_today_values in tests/test_weather_client.py (tests/test_weather_client.py)

@@ -49,20 +49,36 @@ class TestWeatherClient(unittest.TestCase):
 
     @patch("weather_client.urllib.request.urlopen")
     def test_fetch_daily_weather_returns_today_values(self, mock_urlopen):
+        hourly_temps = [
+            14.0, 13.5, 13.0, 12.5, 12.0, 12.5, 14.0, 16.0, 18.0, 20.0,
+            21.5, 22.5, 22.0, 21.0, 20.0, 19.0, 18.0, 17.0, 16.0, 15.5,
+            15.0, 14.5, 14.0, 13.5,
+        ]
+        hourly_times = [
+            "2024-01-15T{:02d}:00".format(hour) for hour in range(24)
+        ]
         mock_urlopen.return_value = _mock_json_response({
             "daily": {
                 "temperature_2m_max": [22.5],
+                "apparent_temperature_max": [24.0],
                 "precipitation_probability_max": [10],
                 "uv_index_max": [6.0],
-            }
+            },
+            "hourly": {
+                "temperature_2m": hourly_temps,
+                "time": hourly_times,
+            },
         })
         result = fetch_daily_weather(52.52, 13.405)
         self.assertEqual(
             result,
             {
                 "temperature_2m_max": 22.5,
+                "apparent_temperature_max": 24.0,
                 "precipitation_probability_max": 10,
                 "uv_index_max": 6.0,
+                "hourly_temperature_2m": hourly_temps,
+                "hourly_time": hourly_times,
             },
         )
         url = mock_urlopen.call_args[0][0]
@@ -84,3 +100,4 @@ class TestWeatherClient(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

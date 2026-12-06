@@ -29,7 +29,8 @@ class TestWeatherEndpoint(unittest.TestCase):
         self.assertEqual(data["temperature_c"], 22.0)
         self.assertEqual(data["feels_like_c"], 25.0)
         self.assertEqual(data["icon"], "sun")
-        self.assertIn("light jacket", data["suggestions"])
+        self.assertIn("t-shirt", data["suggestions"])
+        self.assertIn("sunglasses", data["suggestions"])
         self.assertIsInstance(data["day_part_suggestions"], list)
 
     @patch("app.weather_client.fetch_daily_weather")
